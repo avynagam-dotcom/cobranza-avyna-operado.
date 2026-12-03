@@ -528,7 +528,7 @@ app.post("/api/entregar", (req, res) => {
     if (!n.deliveredAt) {
       const now = new Date();
       n.deliveredAt = iso(now);
-      n.dueAt = iso(addDays(now, 15));
+      n.dueAt = iso(addDays(now, 14));
     }
 
     notas[idx] = n;
