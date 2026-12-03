@@ -81,6 +81,12 @@
     .ley { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--texto-3); flex-wrap: wrap; }
     .ley b { display: block; color: var(--crema); font-size: 15px; }
     .ley span:last-child { text-align: right; }
+    /* Tarjeta dorada arriba de las listas (Netie, 3-dic-2026): solo % cobrado de pedidos entregados */
+    .resumen > .dorada { background: var(--oro); border: 0; border-radius: 18px; padding: 16px 20px 14px; gap: 0; min-height: 0; }
+    .resumen > .dorada::after { display: none; }
+    .resumen > .dorada .q { margin-top: 8px; }
+    .resumen > .dorada .n { font-size: 52px; }
+    .resumen > .dorada .ab { padding-top: 6px; }
 
     /* Barra de búsqueda */
     .barra { display: flex; gap: 12px; align-items: center; }
@@ -212,6 +218,13 @@
     .split i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; background: var(--oro); transition: transform 1s var(--ease); }
     .a-margen .pie { text-align: center; font-size: 14px; color: var(--texto-3); margin-top: 10px; }
     .a-margen .pie b { color: var(--crema); }
+    .anios { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linea); }
+    .anios h3 { font-size: 15px; font-weight: 600; color: var(--crema); }
+    .anios .sub { font-size: 14px; color: var(--texto-3); margin-top: 2px; }
+    .anios .grande { font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: var(--crema); margin-top: 8px; }
+    .anios .exp { font-size: 14px; color: var(--texto-3); }
+    .anios .dato { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linea); font-size: 15px; }
+    .anios .dato b { color: var(--crema); }
 
     /* Lista de saldos */
     .a-lista { grid-area: lista; }
@@ -277,6 +290,16 @@
       .titulo { margin: 24px 0 16px; }
       .resumen { grid-template-columns: 1fr; gap: 10px; }
       .resumen > div { padding: 14px 18px; }
+      /* Tarjetas de arriba compactas y buscador primero, sin hacer scroll (Netie, 3-dic-2026) */
+      body:not(.v-cifras) .lista-vistas { display: flex; flex-direction: column; }
+      .lista-vistas > .barra { order: -1; margin: 0 0 12px; }
+      .resumen > .dorada { padding: 12px 16px; }
+      .resumen > .dorada .arr { display: none; }
+      .resumen > .dorada .q { margin-top: 2px; }
+      .resumen > .dorada .n { font-size: 44px; line-height: 1; }
+      .resumen .r-num { font-size: 24px; }
+      .resumen .pila { margin-top: 8px; height: 8px; }
+      .resumen .ley { margin-top: 6px; }
       .tabla { display: none; }
       .tarjetas { display: grid; gap: 10px; }
       .barra .btn span.tx { display: none; }
@@ -382,11 +405,11 @@
     <!-- ===== Operación Diaria / Quién debe / Búsqueda ===== -->
     <div class="lista-vistas">
       <section class="resumen" aria-label="Resumen de cobranza">
-        <div>
-          <div class="eti">Cobrado de pedidos entregados que aún deben</div>
-          <div class="r-fila"><span class="r-num cifra" id="kpiPct">—</span><span class="r-sim">%</span><span class="r-de"><b class="cifra" id="kpiCobR">—</b> de <b class="cifra" id="kpiCobrableR">—</b></span></div>
-          <div class="riel"><i id="kpiBar"></i></div>
-          <div class="r-de" id="kpiHist" style="margin:10px 0 0">—</div>
+        <div class="dorada">
+          <div class="arr"><span>Hoy</span><svg class="logo-svg" viewBox="94 377 427.5 37.5" aria-hidden="true"><use href="#logo-avyna"></use></svg></div>
+          <p class="q">Cobrado de pedidos entregados</p>
+          <p class="n"><span id="kpiPct" style="opacity:1;font-size:1em;font-weight:800">—</span><span>%</span></p>
+          <div class="ab" id="kpiPctSub">—</div>
         </div>
         <div>
           <div class="eti">Por cobrar</div>
@@ -430,10 +453,9 @@
         <section class="t a-oro" aria-label="Cobrado de pedidos entregados">
           <div class="dorada">
             <div class="arr"><span>Hoy</span><svg class="logo-svg" viewBox="94 377 427.5 37.5" aria-hidden="true"><use href="#logo-avyna"></use></svg></div>
-            <p class="q">Cobrado de pedidos entregados que aún deben</p>
+            <p class="q">Cobrado de pedidos entregados</p>
             <p class="n"><span id="kPct" style="opacity:1;font-size:1em;font-weight:800">—</span><span>%</span></p>
             <div class="ab"><span>Cobrado <b id="kCobrado">—</b></span><span>Entregado <b id="kCobrable">—</b></span></div>
-            <p class="q" id="kNotaOro" style="margin-top:10px">—</p>
           </div>
         </section>
 
@@ -463,6 +485,12 @@
           <div class="split"><i id="kUtilBar"></i></div>
           <p class="pie"><b id="kUtilPct">0%</b> de tu margen ya entró</p>
           <p class="pie">Utilidad por cobrar <b id="kUtilPorCobrar">—</b> · tu margen pendiente</p>
+          <div class="anios">
+            <h3>Utilidad cobrada por año</h3><p class="sub">Acumulada de enero a hoy, de lo que ya entró</p>
+            <div class="grande" id="kUtilAnio">—</div>
+            <p class="exp" id="kUtilAnioTxt">—</p>
+            <div id="kUtilAnios"></div>
+          </div>
         </section>
 
         <section class="t a-lista">
@@ -877,10 +905,7 @@
           const el = $("#kpiPct");
           el.textContent = (pa * 100).toFixed(1);
           el.style.color = "";
-          $("#kpiCobR").textContent = money(d.totalCobradoAbierto || 0);
-          $("#kpiCobrableR").textContent = money(d.totalCobrableAbierto || 0);
-          $("#kpiBar").style.transform = "scaleX(" + Math.min(1, Math.max(0, pa)).toFixed(3) + ")";
-          $("#kpiHist").innerHTML = `Cobranza histórica, desde el inicio: <b class="cifra">${(d.pctCobranza * 100).toFixed(1)}%</b> (${money(d.totalCobrado)} de ${money(d.totalCobrable)})`;
+          $("#kpiPctSub").innerHTML = `<span>Cobrado <b>${money(d.totalCobradoAbierto || 0)}</b></span><span>Entregado <b>${money(d.totalCobrableAbierto || 0)}</b></span>`;
           $("#kpiPorCobrarR").textContent = money(d.totalSaldo);
           pintaDash();
         })
@@ -907,6 +932,17 @@
       return out;
     }
 
+    // Utilidad cobrada por año: lo cobrado de pedidos entregados en cada año,
+    // con el mismo margen que la utilidad cobrada total (los años suman ese total).
+    function utilidadPorAnio(utilCobrada) {
+      const pagos = pagosPorFecha();
+      const total = pagos.reduce((a, p) => a + p.monto, 0);
+      const f = total > 0 ? utilCobrada / total : 0;
+      const m = new Map();
+      pagos.forEach(p => { const a = new Date(p.ms).getUTCFullYear(); m.set(a, (m.get(a) || 0) + p.monto * f); });
+      return m;
+    }
+
     function topBonito(max) {
       const raw = Math.max(max, 1) * 1.08;
       const mag = Math.pow(10, Math.floor(Math.log10(raw / 4)));
@@ -920,11 +956,9 @@
       if (!k) return;
 
       // Tarjeta dorada
-      const nAbO = k.notasAbiertasCount || 0;
       $("#kPct").textContent = ((k.pctCobranzaAbierta ?? 1) * 100).toFixed(1);
       $("#kCobrado").textContent = money(k.totalCobradoAbierto || 0);
       $("#kCobrable").textContent = money(k.totalCobrableAbierto || 0);
-      $("#kNotaOro").textContent = nAbO > 0 ? `Son ${nAbO} pedidos entregados que todavía tienen saldo · Histórica: ${(k.pctCobranza * 100).toFixed(1)}%` : "Ningún pedido entregado tiene saldo";
 
       // Por cobrar: saldo total + tramos
       const ent = notas.filter(n => n.deliveredAt);
@@ -945,6 +979,14 @@
       $("#kUtilPorCobrar").textContent = money(k.utilidadPorCobrar);
       $("#kUtilPct").textContent = (tu ? Math.round(100 * k.utilidadCobrada / tu) : 0) + "%";
       $("#kUtilBar").style.transform = "scaleX(" + (tu ? k.utilidadCobrada / tu : 0).toFixed(3) + ")";
+
+      // Utilidad cobrada por año (reemplaza la cobranza histórica, Netie 3-dic-2026)
+      const ua = utilidadPorAnio(k.utilidadCobrada || 0);
+      const anioHoy = new Date(utcDe(ymdMX(new Date()))).getUTCFullYear();
+      $("#kUtilAnio").textContent = money(ua.get(anioHoy) || 0);
+      $("#kUtilAnioTxt").textContent = "En " + anioHoy + ", hasta hoy";
+      $("#kUtilAnios").innerHTML = [...ua.keys()].filter(a => a !== anioHoy).sort((a, b) => b - a)
+        .map(a => `<div class="dato"><span>${a}</span><b>${money(ua.get(a))}</b></div>`).join("");
 
       // Vencidos
       const venc = ent.filter(n => n.saldo > 0 && (n.statusCredito || "").toUpperCase() === "VENCIDO");
