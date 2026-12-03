@@ -286,9 +286,38 @@
     .hoja .err { font-size: 14px; font-weight: 600; color: var(--rojo); margin-top: 6px; }
     .hoja .err:empty { display: none; }
     .hoja .pie { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
-    .mas .hoja button.op { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: var(--crema); font-weight: 600; font-size: 16px; padding: 0 4px; text-align: left; }
-    .mas .hoja button.op:last-child { border-bottom: 0; }
-    .mas .hoja button.op:disabled { color: var(--texto-3); cursor: default; }
+    /* Pregúntale al tablero (Netie, 3-dic-2026): preguntas fijas, contestan con los datos de hoy */
+    .hoja.chat-hoja { display: flex; flex-direction: column; padding: 0; width: min(480px, 100%); height: min(720px, 88vh); overflow: hidden; }
+    .chat-cab { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px 18px; border-bottom: 1px solid var(--linea); }
+    .chat-av { width: 40px; height: 40px; border-radius: 50%; background: var(--oro); color: #0B1535; display: grid; place-items: center; flex: none; }
+    .chat-tit { flex: 1; min-width: 0; }
+    .chat-tit h3 { font-size: 17px; }
+    .chat-tit small { font-size: 14px; color: var(--verde); }
+    .chat-x { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--panel-2); color: var(--texto-2); display: grid; place-items: center; }
+    .chat { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 16px; overscroll-behavior: contain; }
+    .burbuja { max-width: 88%; border-radius: 20px; padding: 11px 15px; font-size: 15px; line-height: 1.45; animation: burb .25s var(--ease); }
+    .burbuja.yo { align-self: flex-end; background: var(--oro); color: #0B1535; font-weight: 600; border-bottom-right-radius: 6px; }
+    .burbuja.app { align-self: flex-start; background: var(--panel-2); color: var(--texto-2); border-bottom-left-radius: 6px; }
+    .burbuja.app > b { color: var(--crema); }
+    .burbuja .resp { list-style: none; margin: 10px 0 2px; padding: 0; display: grid; gap: 2px; }
+    .burbuja .resp li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--linea); }
+    .burbuja .resp li span { color: var(--crema); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .burbuja .resp li b { color: var(--crema); font-weight: 700; }
+    .burbuja .resp li small { grid-column: 1 / -1; font-size: 14px; color: var(--texto-3); }
+    .escribiendo { display: inline-flex; gap: 4px; padding: 14px 16px; }
+    .escribiendo i { width: 7px; height: 7px; border-radius: 50%; background: var(--texto-3); animation: punto 1s infinite ease-in-out; }
+    .escribiendo i:nth-child(2) { animation-delay: .15s; } .escribiendo i:nth-child(3) { animation-delay: .3s; }
+    @keyframes punto { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    @keyframes burb { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .chat-sug { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px; scrollbar-width: none; touch-action: pan-x; }
+    .chat-sug::-webkit-scrollbar { display: none; }
+    .chat-sug button { flex: none; min-height: 44px; border: 1px solid rgba(240, 200, 91, .45); border-radius: 999px; background: rgba(240, 200, 91, .06); color: var(--oro); font-size: 15px; font-weight: 600; padding: 0 16px; white-space: nowrap; }
+    .chat-sug button:active { background: var(--oro); color: #0B1535; }
+    .chat-pie { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .chat-pie button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border: 0; background: none; color: var(--texto-3); font-size: 14px; font-weight: 600; padding: 0 10px; }
+    .chat-pie button:disabled { cursor: default; opacity: .7; }
+    button.pastilla { cursor: pointer; transition: border-color .2s; }
+    button.pastilla:hover { border-color: var(--oro); }
     @keyframes ent { from { opacity: 0; } }
     .aviso { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; background: var(--crema); color: #0B1535; font-weight: 600; border-radius: 999px; padding: 12px 20px; z-index: 60; transition: opacity .25s, transform .25s var(--ease); font-size: 15px; pointer-events: none; max-width: calc(100vw - 24px); text-align: center; }
     .aviso.ver { opacity: 1; transform: translate(-50%, 0); }
@@ -347,6 +376,8 @@
       .capa { align-items: flex-end; padding: 0; }
       .hoja { width: 100%; border-radius: 26px 26px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); }
       .hoja .pie button { flex: 1; }
+      .hoja.chat-hoja { padding: 0; height: 90vh; height: 90dvh; }
+      .solo-esc { display: none !important; }
       .abajo { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; background: var(--panel); border: 1px solid var(--linea-2); border-radius: 999px; padding: 6px; }
       .abajo button { min-height: 52px; border: 0; border-radius: 999px; background: none; color: var(--texto-3); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
       .abajo button[aria-selected=true] { background: var(--panel-2); color: var(--oro); }
@@ -415,6 +446,7 @@
     <div class="titulo">
       <h1 id="tituloH1">Operación Diaria, <span>Roberto</span></h1>
       <span class="pastilla" id="batchPill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="batchTxt">Batch actual: —</span></span>
+      <button class="pastilla solo-esc" id="preguntarTop" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>Preguntar</button>
     </div>
 
     <!-- Socios Estratégicos (solo al imprimir) -->
@@ -537,16 +569,22 @@
     <button type="button" data-vista="batch" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Operación</button>
     <button type="button" data-vista="pendientes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.5 3.2-5 6-5s5.2 1.5 6 5M16 4.5a3.5 3.5 0 0 1 0 7M21 20c-.5-2.6-1.8-4-3.5-4.6"/></svg>Quién debe</button>
     <button type="button" data-vista="cifras"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultados</button>
-    <button type="button" id="masBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>Más</button>
+    <button type="button" id="masBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>Preguntar</button>
   </nav>
 
-  <!-- Hoja: Más (celular) -->
-  <div id="overlayMas" class="capa mas"><div class="hoja" role="dialog" aria-modal="true" aria-labelledby="masT">
-    <h3 id="masT">Más</h3>
-    <div style="margin-top:12px">
-      <button class="op" type="button" id="masSubir">Subir nota PDF</button>
-      <button class="op" type="button" id="masBuscar">Buscar cliente o nota</button>
-      <button class="op" type="button" id="masReporte" disabled>Reporte</button>
+  <!-- Hoja: Pregúntale al tablero (antes «Más») -->
+  <div id="overlayMas" class="capa"><div class="hoja chat-hoja" role="dialog" aria-modal="true" aria-labelledby="masT">
+    <header class="chat-cab">
+      <span class="chat-av" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></span>
+      <div class="chat-tit"><h3 id="masT">Pregúntale al tablero</h3><small>Contesta con tus datos de hoy</small></div>
+      <button type="button" id="masCerrar" class="chat-x" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="chat" id="chatLog" aria-live="polite"><div class="burbuja app">Hola, Roberto. Toca una pregunta y te contesto con lo que hay en el tablero.</div></div>
+    <div class="chat-sug" id="chatChips"></div>
+    <div class="chat-pie">
+      <button type="button" id="masSubir"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Subir nota</button>
+      <button type="button" id="masBuscar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+      <button type="button" id="masReporte" disabled>Reporte</button>
     </div>
   </div></div>
 
@@ -1240,6 +1278,79 @@
     $$(".capa").forEach(c => c.addEventListener("click", e => { if (e.target === c) { c.classList.remove("ver"); if (c === overlayPay) reabJust = ""; } }));
     addEventListener("keydown", e => { if (e.key === "Escape") hideAllOv(); });
     $("#masBtn").addEventListener("click", () => overlayMas.classList.add("ver"));
+    $("#preguntarTop").addEventListener("click", () => overlayMas.classList.add("ver"));
+    $("#masCerrar").addEventListener("click", hideAllOv);
+
+    // Chat de preguntas fijas (Netie, 3-dic-2026): las respuestas salen de los
+    // datos del tablero, sin inteligencia artificial.
+    const chatLog = document.getElementById("chatLog");
+    // La respuesta muestra la lista completa, sin "y N más"
+    function listaHtml(items, fila) { return `<ul class="resp">${items.map(fila).join("")}</ul>`; }
+    function haceDias(n) { return n <= 0 ? "hoy" : n === 1 ? "ayer" : `hace ${n} días`; }
+    const conSaldo = all => all.filter(n => n.deliveredAt && n.saldo > 0);
+    const vencidas = all => conSaldo(all).filter(n => (n.statusCredito || "").toUpperCase() === "VENCIDO");
+    const PREGUNTAS = [
+      ["¿Quién me debe más?", (all) => {
+        // Solo vencidos: lo que está en plazo todavía no es deuda
+        const l = vencidas(all).sort((a, b) => (b.saldo || 0) - (a.saldo || 0));
+        if (!l.length) return "Nadie tiene saldo vencido.";
+        const t = l.reduce((a, n) => a + (n.saldo || 0), 0);
+        return `Vencido te deben <b>${money(t)}</b> entre ${l.length} pedido${l.length === 1 ? "" : "s"}. De más a menos:` + listaHtml(l, n => `<li><span>${escapeHtml(nombreCorto(n))}</span><b>${money(n.saldo)}</b></li>`);
+      }],
+      ["¿Quién está vencido?", (all) => {
+        const hoy = diaMs(new Date());
+        const l = vencidas(all).sort((a, b) => (a.dueAt ? diaMs(a.dueAt) : 0) - (b.dueAt ? diaMs(b.dueAt) : 0));
+        if (!l.length) return "Nadie está vencido.";
+        const t = l.reduce((a, n) => a + (n.saldo || 0), 0);
+        return `${l.length} pedido${l.length === 1 ? "" : "s"} vencido${l.length === 1 ? "" : "s"} por <b>${money(t)}</b>, del más atrasado al más reciente:` + listaHtml(l, n => `<li><span>${escapeHtml(nombreCorto(n))}</span><b>${money(n.saldo)}</b>${n.dueAt ? `<small>venció ${haceDias(Math.max(1, Math.round((hoy - diaMs(n.dueAt)) / 864e5)))}</small>` : ""}</li>`);
+      }],
+      ["¿Quién debe pagar esta semana?", (all) => {
+        const hoy = diaMs(new Date()), domingo = lunesDe(hoy) + 6 * 864e5;
+        const l = conSaldo(all).filter(n => n.dueAt && diaMs(n.dueAt) >= hoy && diaMs(n.dueAt) <= domingo).sort((a, b) => diaMs(a.dueAt) - diaMs(b.dueAt));
+        if (!l.length) return "Nadie tiene pago de hoy al domingo.";
+        return `De hoy al domingo deben pagar ${l.length}:` + listaHtml(l, n => `<li><span>${escapeHtml(nombreCorto(n))}</span><b>${money(n.saldo)}</b><small>vence el ${fechaCorta(n.dueAt)}</small></li>`);
+      }],
+      ["¿Quién ya pagó esta semana?", (all) => {
+        const lunes = lunesDe(diaMs(new Date()));
+        const m = new Map();
+        all.forEach(n => (n.pagos || []).forEach(p => {
+          const v = Number(p.monto);
+          if (p.fecha && v > 0 && diaMs(p.fecha) >= lunes) { const k = nombreCorto(n); m.set(k, (m.get(k) || 0) + v); }
+        }));
+        const l = [...m.entries()].sort((a, b) => b[1] - a[1]);
+        if (!l.length) return "Esta semana todavía no entra ningún pago.";
+        const t = l.reduce((a, x) => a + x[1], 0);
+        return `Desde el lunes entraron <b>${money(t)}</b> de ${l.length} clienta${l.length === 1 ? "" : "s"}:` + listaHtml(l, x => `<li><span>${escapeHtml(x[0])}</span><b>${money(x[1])}</b></li>`);
+      }],
+      ["¿Qué pedidos llevan más de 10 días sin entregar?", (all) => {
+        const l = sinEntregarViejos(all);
+        if (!l.length) return "Ningún pedido lleva más de 10 días sin entregar.";
+        const t = l.reduce((a, x) => a + (Number(x.n.total) || 0), 0);
+        return `${l.length} pedido${l.length === 1 ? "" : "s"} por <b>${money(t)}</b>, del que más espera al que menos:` + listaHtml(l, x => `<li><span>${escapeHtml(nombreCorto(x.n))}</span><b>${money(x.n.total)}</b><small>${x.dias} días</small></li>`);
+      }],
+      ["¿Cuánto cobré este mes?", (all) => {
+        const h = new Date(diaMs(new Date())), ini = Date.UTC(h.getUTCFullYear(), h.getUTCMonth(), 1);
+        let t = 0; const c = new Set();
+        all.forEach(n => (n.pagos || []).forEach(p => { const v = Number(p.monto); if (p.fecha && Number.isFinite(v) && diaMs(p.fecha) >= ini) { t += v; if (v > 0) c.add(nombreCorto(n)); } }));
+        return `En ${MESES[h.getUTCMonth()].toLowerCase()} llevas cobrado <b>${money(t)}</b>, de ${c.size} clienta${c.size === 1 ? "" : "s"}.`;
+      }],
+    ];
+    $("#chatChips").innerHTML = PREGUNTAS.map((q, i) => `<button type="button" data-preg="${i}">${q[0]}</button>`).join("");
+    $("#chatChips").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-preg]");
+      if (!b) return;
+      const q = PREGUNTAS[Number(b.dataset.preg)];
+      let r;
+      try { r = q[1](window.__allNotas || []); } catch (err) { r = "No pude leer los datos. Recarga la página e intenta otra vez."; }
+      chatLog.insertAdjacentHTML("beforeend", `<div class="burbuja yo">${escapeHtml(q[0])}</div><div class="burbuja app escribiendo" aria-hidden="true"><i></i><i></i><i></i></div>`);
+      const yo = chatLog.lastElementChild.previousElementSibling;
+      chatLog.scrollTo({ top: chatLog.scrollHeight, behavior: "smooth" });
+      setTimeout(() => {
+        const e2 = chatLog.querySelector(".escribiendo");
+        if (e2) e2.outerHTML = `<div class="burbuja app">${r}</div>`;
+        chatLog.scrollTo({ top: yo.offsetTop - 12, behavior: "smooth" });
+      }, 450);
+    });
     $("#masSubir").addEventListener("click", () => { overlayMas.classList.remove("ver"); fileInput.click(); });
     $("#masBuscar").addEventListener("click", () => {
       overlayMas.classList.remove("ver");
