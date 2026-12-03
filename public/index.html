@@ -329,6 +329,14 @@
       .partners-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; }
       .partner-item { font-size: 12px; margin-bottom: 4px; }
     }
+  
+    /* Zona visible para arrastrar el PDF (Netie 3-dic-2026: sin clic extra) */
+    .zona-pdf { margin: 0 0 14px; border: 1.5px dashed var(--linea-2); border-radius: 22px; padding: 16px 20px; display: flex; align-items: center; gap: 14px; cursor: pointer; min-height: 64px; transition: border-color .2s, background .2s; background: none; width: 100%; text-align: left; font: inherit; color: var(--texto-2) }
+    .zona-pdf b { display: block; color: var(--crema); font-size: 16px; font-weight: 700 }
+    .zona-pdf small { display: block; font-size: 14px; color: var(--texto-3); margin-top: 2px }
+    .zona-pdf svg { color: var(--oro); flex: none }
+    .zona-pdf:hover, .zona-pdf.drag, body.arrastre .zona-pdf { border-color: var(--oro); background: rgb(240 200 91 / .10) }
+    .zona-pdf:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px }
   </style>
 </head>
 
@@ -387,6 +395,7 @@
         </div>
       </section>
 
+      <button type="button" class="zona-pdf" id="zonaPdf"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span><b>Arrastra aquí el PDF de la nota</b><small>o haz clic para elegirlo</small></span></button>
       <div class="barra">
         <div class="buscar">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -1142,6 +1151,7 @@
 
     // Subir PDF
     pickBtn.addEventListener("click", () => fileInput.click());
+    document.getElementById("zonaPdf").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
 
     ["dragenter", "dragover"].forEach(t => addEventListener(t, e => { e.preventDefault(); document.body.classList.add("arrastre"); }));
