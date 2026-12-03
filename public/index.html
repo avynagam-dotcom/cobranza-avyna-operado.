@@ -494,10 +494,9 @@
         </section>
 
         <section class="t a-lista">
-          <div class="enc"><div><h2>Quién tiene saldo</h2><p class="sub" id="listaSub">Pedidos entregados con saldo, por fecha de vencimiento</p></div>
-            <button class="redondo" type="button" data-vista="pendientes" aria-label="Abrir Quién debe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button></div>
+          <div class="enc"><div><h2>Pedidos sin entregar hace más de 10 días</h2><p class="sub" id="listaSub">—</p></div></div>
           <table>
-            <thead><tr><th>Cliente</th><th>Nota</th><th>Vence</th><th>Estado</th><th class="m">Saldo</th></tr></thead>
+            <thead><tr><th>Cliente</th><th>Nota</th><th>Se pidió</th><th>Espera</th><th class="m">Total</th></tr></thead>
             <tbody id="filas"></tbody>
           </table>
         </section>
@@ -997,28 +996,35 @@
       $("#vencSub").textContent = venc.length ? `${venc.length} cliente${venc.length === 1 ? "" : "s"} vencido${venc.length === 1 ? "" : "s"}` : "Sin notas vencidas";
       $("#vencPend").textContent = pend.length;
 
-      pintaLista(pend);
+      pintaLista(notas);
       pintaBarras();
       pintaCurva();
     }
 
-    function pintaLista(pend) {
-      const ahora = Date.now();
-      const lista = pend.slice().sort((a, b) => (a.dueAt ? new Date(a.dueAt).getTime() : Infinity) - (b.dueAt ? new Date(b.dueAt).getTime() : Infinity));
-      $("#listaSub").textContent = `${lista.length} pedido${lista.length === 1 ? "" : "s"} entregado${lista.length === 1 ? "" : "s"} con saldo, por fecha de vencimiento`;
-      if (!lista.length) { $("#filas").innerHTML = `<tr><td colspan="5" class="vacio">Nadie tiene saldo pendiente.</td></tr>`; return; }
-      $("#filas").innerHTML = lista.map((n, i) => {
-        const s = (n.statusCredito || "").toUpperCase();
-        const dias = n.dueAt ? Math.round((new Date(n.dueAt).getTime() - ahora) / 864e5) : null;
-        let z;
-        if (s === "VENCIDO") z = ["v", "Vencido" + (dias != null ? ` hace ${Math.max(1, -dias)} d` : "")];
-        else if (s === "POR_VENCER") z = ["p", dias != null ? (dias <= 0 ? "Vence hoy" : `Vence en ${dias} d`) : "Por vencer"];
-        else z = ["e", "En plazo"];
-        const cli = escapeHtml(n.cliente || n.originalName || n.filename || "—");
-        return `<tr><td><span class="qui quien"><span class="ini" aria-hidden="true" style="background:${COLORES[i % COLORES.length]}">${escapeHtml(iniciales(n.cliente))}</span><span style="min-width:0"><b>${cli}${n.isVip ? " " + estrella : ""}</b></span></span></td>` +
+    // Solo el nombre de la clienta, sin el número de nota delante (Netie, 3-dic-2026)
+    function nombreCorto(n) { return String(n.cliente || n.originalName || n.filename || "—").replace(/^\s*\d{4,}\s*[-–]\s*/, ""); }
+    function diaMs(d) { return utcDe(ymdMX(new Date(d))); }
+
+    // Pedidos que se pidieron (se subió su nota) hace más de 10 días y no se han entregado
+    function sinEntregarViejos(all) {
+      const hoy = diaMs(new Date());
+      return all.filter(n => !n.deliveredAt && n.uploadedAt)
+        .map(n => ({ n, dias: Math.round((hoy - diaMs(n.uploadedAt)) / 864e5) }))
+        .filter(x => x.dias > 10).sort((a, b) => b.dias - a.dias);
+    }
+    function pintaLista(all) {
+      const lista = sinEntregarViejos(all);
+      const tot = lista.reduce((a, x) => a + (Number(x.n.total) || 0), 0);
+      $("#listaSub").textContent = lista.length
+        ? `${lista.length} pedido${lista.length === 1 ? "" : "s"} por ${money(tot)}, del que más espera al que menos`
+        : "Todos los pedidos de más de 10 días ya se entregaron";
+      if (!lista.length) { $("#filas").innerHTML = `<tr><td colspan="5" class="vacio">Ningún pedido lleva más de 10 días sin entregar.</td></tr>`; return; }
+      $("#filas").innerHTML = lista.map((x, i) => {
+        const n = x.n, cli = escapeHtml(nombreCorto(n));
+        return `<tr><td><span class="qui quien"><span class="ini" aria-hidden="true" style="background:${COLORES[i % COLORES.length]}">${escapeHtml(iniciales(nombreCorto(n)))}</span><span style="min-width:0"><b>${cli}${n.isVip ? " " + estrella : ""}</b></span></span></td>` +
           `<td class="nota-c"><span class="folio" title="${escapeHtml(n.filename)}">${escapeHtml(n.filename)}</span></td>` +
-          `<td class="ven">${n.dueAt ? escapeHtml(fechaCorta(n.dueAt)) : "—"}</td>` +
-          `<td class="e"><span class="e2 ${z[0]}">${z[1]}</span></td><td class="m">${money(n.saldo)}</td></tr>`;
+          `<td class="ven">${escapeHtml(fechaCorta(n.uploadedAt))}</td>` +
+          `<td class="e"><span class="e2 v">${x.dias} días</span></td><td class="m">${money(Number(n.total) || 0)}</td></tr>`;
       }).join("");
     }
 
