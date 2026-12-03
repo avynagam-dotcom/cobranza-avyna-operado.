@@ -121,6 +121,7 @@ module.exports = {
     init,
     loadDB,
     saveDB,
+    audit: auditChange,
     DATA_DIR,
     UPLOADS_DIR,
     USE_PERSISTENT

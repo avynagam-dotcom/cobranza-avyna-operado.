@@ -557,17 +557,26 @@ app.post("/api/pago", (req, res) => {
 
     const n = notas[idx];
 
+    // Reabrir una nota liquidada exige justificación (Netie, 3-dic-2026).
+    const justificacion = String((req.body || {}).justificacion || "").trim();
+    const reabre = computeCredito(n).statusCredito === "LIQUIDADO";
+    if (reabre && justificacion.length < 10) {
+      return res.status(400).json({ ok: false, message: "Esta nota ya está liquidada. Para reabrirla escribe la justificación (mínimo 10 caracteres)." });
+    }
+
     // Ensure V2 structure
     if (!Array.isArray(n.pagos)) n.pagos = [];
 
     // Push new payment with SERVER DATE (Independencia Cronológica)
     // El prompt dice: "Asegura que los nuevos pagos registrados siempre tomen
     // la fecha real del servidor, sin importar el estado del botón de cierre."
-    n.pagos.push({
+    const nuevoPago = {
       fecha: new Date().toISOString(),
       monto: val,
       tipo: val < 0 ? 'AJUSTE' : 'ABONO'
-    });
+    };
+    if (reabre) nuevoPago.justificacion = justificacion;
+    n.pagos.push(nuevoPago);
 
     // Update cache
     n.pagado = n.pagos.reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
@@ -586,6 +595,13 @@ app.post("/api/pago", (req, res) => {
 
     notas[idx] = n;
     saveDB(notas);
+    if (reabre) {
+      // Bitácora de reaperturas (Netie, 3-dic-2026), solo si el pago ya quedó guardado.
+      // Este repo no tiene bitácora de negocio aparte: usa el audit.jsonl de persistence.
+      persistence.audit("NOTA_REABIERTA", {
+        notaId: n.id, cliente: n.cliente || null, monto: val, justificacion, authUser: req.authUser || null,
+      });
+    }
 
     return res.json({ ok: true, nota: { ...n, ...computeCredito(n) } });
   } catch (e) {

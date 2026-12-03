@@ -159,7 +159,8 @@ function createAuth(opts) {
 
   // ----- Rutas
   const router = express.Router();
-  router.get("/healthz", (req, res) => res.type("text").send("ok"));
+  // Incluye la versión que corre para comprobar un deploy sin iniciar sesión
+  router.get("/healthz", (req, res) => res.type("text").send("ok " + String(process.env.RENDER_GIT_COMMIT || "local").slice(0, 7)));
 
   if (disabled) return { middleware: router, isAllowed };
 
