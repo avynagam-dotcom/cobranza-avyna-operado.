@@ -383,9 +383,10 @@
     <div class="lista-vistas">
       <section class="resumen" aria-label="Resumen de cobranza">
         <div>
-          <div class="eti">% Cobranza</div>
+          <div class="eti">Cobrado de pedidos entregados que aún deben</div>
           <div class="r-fila"><span class="r-num cifra" id="kpiPct">—</span><span class="r-sim">%</span><span class="r-de"><b class="cifra" id="kpiCobR">—</b> de <b class="cifra" id="kpiCobrableR">—</b></span></div>
           <div class="riel"><i id="kpiBar"></i></div>
+          <div class="r-de" id="kpiHist" style="margin:10px 0 0">—</div>
         </div>
         <div>
           <div class="eti">Por cobrar</div>
@@ -428,10 +429,11 @@
       <div class="rejilla">
         <section class="t a-oro" aria-label="Cobrado de pedidos entregados">
           <div class="dorada">
-            <div class="arr"><span>% Cobranza</span><svg class="logo-svg" viewBox="94 377 427.5 37.5" aria-hidden="true"><use href="#logo-avyna"></use></svg></div>
-            <p class="q">Cobrado de pedidos entregados</p>
+            <div class="arr"><span>Hoy</span><svg class="logo-svg" viewBox="94 377 427.5 37.5" aria-hidden="true"><use href="#logo-avyna"></use></svg></div>
+            <p class="q">Cobrado de pedidos entregados que aún deben</p>
             <p class="n"><span id="kPct" style="opacity:1;font-size:1em;font-weight:800">—</span><span>%</span></p>
-            <div class="ab"><span>Cobrado <b id="kCobrado">—</b></span><span>Total entregado <b id="kCobrable">—</b></span></div>
+            <div class="ab"><span>Cobrado <b id="kCobrado">—</b></span><span>Entregado <b id="kCobrable">—</b></span></div>
+            <p class="q" id="kNotaOro" style="margin-top:10px">—</p>
           </div>
         </section>
 
@@ -871,13 +873,14 @@
         .then(r => r.json())
         .then(d => {
           window.__kpis = d;
-          const pct = Math.round(d.pctCobranza * 100);
+          const pa = d.pctCobranzaAbierta ?? 1;
           const el = $("#kpiPct");
-          el.textContent = pct;
-          el.style.color = pct >= 80 ? "var(--verde)" : pct >= 50 ? "var(--oro)" : "var(--rojo)";
-          $("#kpiCobR").textContent = money(d.totalCobrado);
-          $("#kpiCobrableR").textContent = money(d.totalCobrable);
-          $("#kpiBar").style.transform = "scaleX(" + Math.min(1, Math.max(0, d.pctCobranza)).toFixed(3) + ")";
+          el.textContent = (pa * 100).toFixed(1);
+          el.style.color = "";
+          $("#kpiCobR").textContent = money(d.totalCobradoAbierto || 0);
+          $("#kpiCobrableR").textContent = money(d.totalCobrableAbierto || 0);
+          $("#kpiBar").style.transform = "scaleX(" + Math.min(1, Math.max(0, pa)).toFixed(3) + ")";
+          $("#kpiHist").innerHTML = `Cobranza histórica, desde el inicio: <b class="cifra">${(d.pctCobranza * 100).toFixed(1)}%</b> (${money(d.totalCobrado)} de ${money(d.totalCobrable)})`;
           $("#kpiPorCobrarR").textContent = money(d.totalSaldo);
           pintaDash();
         })
@@ -917,9 +920,11 @@
       if (!k) return;
 
       // Tarjeta dorada
-      $("#kPct").textContent = Math.round(k.pctCobranza * 100);
-      $("#kCobrado").textContent = money(k.totalCobrado);
-      $("#kCobrable").textContent = money(k.totalCobrable);
+      const nAbO = k.notasAbiertasCount || 0;
+      $("#kPct").textContent = ((k.pctCobranzaAbierta ?? 1) * 100).toFixed(1);
+      $("#kCobrado").textContent = money(k.totalCobradoAbierto || 0);
+      $("#kCobrable").textContent = money(k.totalCobrableAbierto || 0);
+      $("#kNotaOro").textContent = nAbO > 0 ? `Son ${nAbO} pedidos entregados que todavía tienen saldo · Histórica: ${(k.pctCobranza * 100).toFixed(1)}%` : "Ningún pedido entregado tiene saldo";
 
       // Por cobrar: saldo total + tramos
       const ent = notas.filter(n => n.deliveredAt);

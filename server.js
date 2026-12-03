@@ -614,6 +614,21 @@ app.get("/api/kpis", (req, res) => {
   const totalSaldo = Math.max(totalCobrable - totalCobrado, 0);
   const pctCobranza = totalCobrable > 0 ? totalCobrado / totalCobrable : 0;
 
+  // Cobranza de pedidos entregados que todavía deben (Netie 3-dic-2026: es el
+  // indicador prioritario). Solo notas con saldo; misma fórmula que mars/backend.
+  let totalCobrableAbierto = 0;
+  let totalCobradoAbierto = 0;
+  let notasAbiertasCount = 0;
+  for (const n of entregadas) {
+    const total = typeof n.total === "number" && Number.isFinite(n.total) ? n.total : 0;
+    const pagado = computeCredito(n).pagado || 0;
+    if (Math.max(total - pagado, 0) <= 0) continue;
+    totalCobrableAbierto += total;
+    totalCobradoAbierto += Math.min(pagado, total);
+    notasAbiertasCount += 1;
+  }
+  const pctCobranzaAbierta = totalCobrableAbierto > 0 ? totalCobradoAbierto / totalCobrableAbierto : 1;
+
   const utilidadCobrada = totalCobrado * MARGIN;
   const utilidadPorCobrar = totalSaldo * MARGIN;
 
@@ -623,6 +638,10 @@ app.get("/api/kpis", (req, res) => {
     totalCobrado,
     totalSaldo,
     pctCobranza,
+    totalCobrableAbierto,
+    totalCobradoAbierto,
+    notasAbiertasCount,
+    pctCobranzaAbierta,
     utilidadCobrada,
     utilidadPorCobrar,
   });
