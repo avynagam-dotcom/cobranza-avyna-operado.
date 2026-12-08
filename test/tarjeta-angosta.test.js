@@ -20,3 +20,11 @@ test("nombre y monto de una nota liquidada no se cortan con puntos suspensivos",
 test("la tarjeta liquidada deja bajar la etiqueta a otro renglón", () => {
   assert.match(reglas(".nota.liq"), /flex-wrap:\s*wrap/);
 });
+
+test("en «Quién debe» el nombre de la clienta se lee completo", () => {
+  assert.doesNotMatch(reglas(".nota.deb .deb-txt b"), /text-overflow:\s*ellipsis/);
+});
+
+test("el renglón de total y pagado de una nota no se corta", () => {
+  assert.doesNotMatch(reglas(".folio"), /text-overflow:\s*ellipsis/);
+});

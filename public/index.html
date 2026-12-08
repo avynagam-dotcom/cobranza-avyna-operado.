@@ -139,7 +139,7 @@
     .quien { display: flex; gap: 12px; align-items: center; min-width: 0; }
     .ini { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; color: #0B1535; }
     .cli { color: var(--crema); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .folio { font-size: 14px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; }
+    .folio { font-size: 14px; color: var(--texto-3); overflow-wrap: anywhere; }
     .vip { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--oro); }
     .saldo-f { color: var(--verde); font-weight: 700; }
     .saldo-f small { display: block; font-size: 14px; font-weight: 600; }
@@ -173,7 +173,7 @@
     /* Quién debe en celular: tarjeta compacta con Cobrar */
     .nota.deb { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; }
     .nota.deb .deb-txt { flex: 1; min-width: 0; }
-    .nota.deb .deb-txt b { display: block; color: var(--crema); font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nota.deb .deb-txt b { display: block; color: var(--crema); font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
     .nota.deb .deb-txt small { font-size: 14px; color: var(--rojo); }
     .nota.deb .deb-der { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
     .nota.deb .cifra { font-size: 17px; }
