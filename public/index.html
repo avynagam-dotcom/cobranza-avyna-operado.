@@ -165,10 +165,10 @@
     /* Liquidadas compactas; reabrir pide justificación (Netie, 3-dic-2026) */
     .reab-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linea-2); background: none; color: var(--texto-2); display: grid; place-items: center; flex: none; transition: border-color .2s, color .2s; }
     .reab-btn:hover { border-color: var(--oro); color: var(--oro); }
-    .nota.liq { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; }
-    .nota.liq .quien { flex: 1; min-width: 0; }
+    .nota.liq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; }
+    .nota.liq .quien { flex: 1 1 160px; min-width: 0; }
     .nota.liq .quien > div { min-width: 0; }
-    .nota.liq .cli, .nota.liq .folio { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    .nota.liq .cli, .nota.liq .folio { overflow-wrap: anywhere; display: block; }
     .nota.liq .est { padding: 4px 10px; flex: none; }
     /* Quién debe en celular: tarjeta compacta con Cobrar */
     .nota.deb { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; }
@@ -607,6 +607,7 @@
     <div class="quien-h" id="payClient"></div>
     <label for="payAmount">Monto pagado</label>
     <input id="payAmount" class="monto" inputmode="decimal" placeholder="Ej. 500" />
+    <div class="msg err" id="payErr" role="alert"></div>
     <div class="pie">
       <button id="cancelPay" class="btn2" type="button">Cancelar</button>
       <button id="savePay" class="btn" type="button">Guardar</button>
@@ -664,6 +665,7 @@
     const cancelPay = document.getElementById("cancelPay");
     const savePay = document.getElementById("savePay");
     let payingId = null;
+    let pagoDeMasOk = null; // monto ya confirmado como pago de más
 
     // Modal Entregado
     const overlayEnt = document.getElementById("overlayEnt");
@@ -1253,6 +1255,9 @@
       reabJust = "";
       payClient.textContent = (n && n.cliente) || "Cliente desconocido";
       payAmount.value = "";
+      pagoDeMasOk = null;
+      savePay.textContent = "Guardar";
+      document.getElementById("payErr").textContent = "";
       overlayPay.classList.add("ver");
       setTimeout(() => payAmount.focus(), 100);
     }
@@ -1261,6 +1266,8 @@
       payingId = null;
       reabJust = "";
       payAmount.value = "";
+      pagoDeMasOk = null;
+      savePay.textContent = "Guardar";
     }
 
     // Reabrir una nota liquidada: primero la justificación, luego el pago o ajuste
@@ -1374,11 +1381,22 @@
 
     // Modal Pago
     cancelPay.addEventListener("click", closePay);
+    payAmount.addEventListener("input", () => { if (pagoDeMasOk !== null) { pagoDeMasOk = null; savePay.textContent = "Guardar"; document.getElementById("payErr").textContent = ""; } });
     payAmount.addEventListener("keydown", e => { if (e.key === "Enter") savePay.click(); });
     savePay.addEventListener("click", async () => {
       const val = parseFloat(payAmount.value);
       // Permitimos negativos (ajustes / reversos). Solo bloqueamos 0 o no-número.
       if (!Number.isFinite(val) || val === 0) { aviso("Monto inválido", true); payAmount.focus(); return; }
+
+      // Pago mayor al saldo: avisa cuánto sobra y pide tocar Guardar otra vez.
+      const notaPago = (window.__allNotas || []).find(x => String(x.id) === String(payingId));
+      const deMas = window.avisoPagoDeMas(val, notaPago ? notaPago.saldo : null);
+      if (deMas && pagoDeMasOk !== val) {
+        pagoDeMasOk = val;
+        document.getElementById("payErr").textContent = deMas;
+        savePay.textContent = "Sí, guardar " + money(val);
+        return;
+      }
 
       try {
         const res = await fetch("/api/pago", {
@@ -1468,6 +1486,14 @@
       if (ahora - ultimoToque < 350 && !e.target.closest("input, textarea, select, button, a, label, [role=button], [data-pay], [data-reabrir], .chat-sug")) e.preventDefault();
       ultimoToque = ahora;
     }, { passive: false });
+  </script>
+  <script id="pago-de-mas">
+    // Pago mayor al saldo (8-dic-2026): devuelve el aviso, o "" si no hay nada que avisar.
+    window.avisoPagoDeMas = function (monto, saldo) {
+      if (typeof saldo !== "number" || !Number.isFinite(saldo) || !(monto > 0) || monto <= saldo) return "";
+      const pesos = (n) => "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      return "Debe " + pesos(saldo) + " y vas a registrar " + pesos(monto) + ": sobran " + pesos(monto - saldo) + ". Si es correcto, toca otra vez para guardarlo como saldo a favor.";
+    };
   </script>
   <script id="teclado-celular">
     // Teclado del celular (4-dic-2026): las ventanas miden solo el espacio visible
