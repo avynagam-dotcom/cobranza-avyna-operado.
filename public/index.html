@@ -148,6 +148,7 @@
     .est.entregar { border-color: var(--azul); color: var(--azul); min-height: 44px; transition: background .2s; }
     .est.entregar:hover { background: rgb(127 178 255 / .1); }
     .vence { font-size: 14px; color: var(--texto-3); margin-top: 4px; }
+    .vence.cobro-hoy, .nota.deb .deb-txt .cobro-hoy { color: var(--texto-2) }
     .vence.mal { color: var(--rojo); }
     .acc { display: flex; gap: 8px; justify-content: flex-end; }
     .pagar { height: 44px; border: 1px solid var(--oro); color: var(--oro); background: none; border-radius: 999px; padding: 0 18px; font-weight: 700; font-size: 14px; white-space: nowrap; transition: background .2s, color .2s; }
@@ -346,6 +347,14 @@
     @media (max-width: 860px) {
       .folio { max-width: 22ch; }
     }
+    body.v-cobrar :is(#batchPill, .resumen, #zonaPdf, #pickBtn, #vTit) { display: none }
+    body.v-cobrar .lista-vistas .barra { grid-template-columns: minmax(0, 1fr) }
+    @media (min-width: 761px) and (max-width: 1080px) {
+      .cab .barra-cab { height: auto; flex-wrap: wrap; padding: 12px 16px; gap: 8px; border-radius: 24px }
+      .marca { margin-right: auto }
+      .seg { flex-basis: 100%; order: 1; justify-content: center }
+      .seg button { padding-inline: 12px }
+    }
     @media (max-width: 760px) {
       body { font-size: 15px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
       .seg, .cab .cierre, .titulo .pastilla.corte { display: none; }
@@ -391,12 +400,15 @@
       .hoja .pie button { flex: 1; }
       .hoja.chat-hoja { padding: 0; height: 90vh; height: 90dvh; }
       .solo-esc { display: none !important; }
-      .abajo { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; background: var(--panel); border: 1px solid var(--linea-2); border-radius: 999px; padding: 6px; }
-      .abajo button { min-height: 52px; border: 0; border-radius: 999px; background: none; color: var(--texto-3); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+      .abajo { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; background: var(--panel); border: 1px solid var(--linea-2); border-radius: 999px; padding: 6px; }
+      .abajo button { min-height: 52px; padding-inline: 0; border: 0; border-radius: 999px; background: none; color: var(--texto-3); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
       .abajo button[aria-selected=true] { background: var(--panel-2); color: var(--oro); }
       .aviso { bottom: 100px; }
     }
     html.foto *, html.foto *::before, html.foto *::after { animation: none !important; transition: none !important; }
+    @media (max-width: 360px) {
+      .abajo button { font-size: 11px }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -448,6 +460,7 @@
       <nav class="seg" role="tablist" aria-label="Vistas">
         <button role="tab" id="tabBatch" data-vista="batch" aria-selected="true">Operación Diaria<i id="nBatch">0</i></button>
         <button role="tab" id="tabPend" data-vista="pendientes" aria-selected="false">Quién debe<i id="nPend">0</i></button>
+        <button role="tab" id="tabCobrar" data-vista="cobrar" aria-selected="false">Cobrar Hoy<i id="nCobrar">0</i></button>
         <button role="tab" id="tabCifras" data-vista="cifras" aria-selected="false">Dashboard de Resultados</button>
       </nav>
       <button class="cierre" id="reportBtn" type="button" disabled>Cargando...</button>
@@ -581,6 +594,7 @@
   <nav class="abajo" aria-label="Navegación">
     <button type="button" data-vista="batch" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Operación</button>
     <button type="button" data-vista="pendientes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.5 3.2-5 6-5s5.2 1.5 6 5M16 4.5a3.5 3.5 0 0 1 0 7M21 20c-.5-2.6-1.8-4-3.5-4.6"/></svg>Quién debe</button>
+    <button type="button" data-vista="cobrar" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg>Cobrar Hoy</button>
     <button type="button" data-vista="cifras"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultados</button>
     <button type="button" id="masBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>Preguntar</button>
   </nav>
@@ -702,10 +716,10 @@
       a._t = setTimeout(() => a.classList.remove("ver"), err ? 4200 : 2600);
     }
 
-    function money(n) {
+    function money(n, conCentavos = false) {
       if (n == null || Number.isNaN(n)) return "—";
-      const rounded = Math.round(n);
-      return "$" + rounded.toLocaleString("es-MX");
+      const monto = conCentavos ? n : Math.round(n);
+      return "$" + monto.toLocaleString("es-MX", { maximumFractionDigits: 2 });
     }
 
     function escapeHtml(s) {
@@ -844,6 +858,34 @@
       return { quien, estH, saldoCell, acc, client, liq, reabBtn, quienLiq: quienDe(money(n.total) + " · ") };
     }
 
+    const calendarioCobroMX = new Intl.DateTimeFormat("es-MX", {
+      timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit"
+    });
+
+    function fechaCobroMX(fecha) {
+      const { year, month, day } = Object.fromEntries(calendarioCobroMX.formatToParts(fecha)
+        .filter(parte => parte.type !== "literal").map(parte => [parte.type, parte.value]));
+      return `${year}-${month}-${day}`;
+    }
+
+    function notasParaCobrarHoy(notas, ahora = new Date()) {
+      const hoy = fechaCobroMX(ahora);
+      return notas.flatMap(n => {
+        if (!n.deliveredAt || (n.tipo && n.tipo !== "pedido") ||
+            !Number.isFinite(n.total) || !Number.isFinite(n.saldo) || n.saldo <= 0) return [];
+        const fechaVencimiento = new Date(n.dueAt || NaN);
+        const vence = Number.isFinite(fechaVencimiento.getTime()) ? fechaCobroMX(fechaVencimiento) : null;
+        if (vence && vence < hoy) return [];
+        const venceHoy = vence === hoy;
+        const total = Math.round(n.total * 100);
+        const saldo = Math.round(n.saldo * 100);
+        const pagado = total - saldo;
+        const monto = venceHoy ? saldo : Math.round(total / 2) - pagado;
+        if (monto <= 0) return [];
+        return [{ ...n, cobrarHoy: monto / 100, motivoCobro: venceHoy ? "Vence hoy" : "Primer pago pendiente" }];
+      }).sort((a, b) => b.cobrarHoy - a.cobrarHoy);
+    }
+
     function diasVencido(n) {
       if (!n.dueAt) return null;
       return Math.max(1, Math.round((diaMs(new Date()) - diaMs(n.dueAt)) / 864e5));
@@ -851,25 +893,27 @@
     function render(list, opts) {
       const thead = tbody.previousElementSibling;
       if (!thead.dataset.orig) thead.dataset.orig = thead.innerHTML;
-      const deben = !!(opts && opts.deben);
-      thead.innerHTML = deben
-        ? `<tr><th style="width:44%">Cliente</th><th class="der">Saldo vencido</th><th>Días vencido</th><th class="der"><span class="sr">Acción</span></th></tr>`
+      const compacta = opts?.deben || opts?.cobrar;
+      const cobrar = !!opts?.cobrar;
+      thead.innerHTML = compacta
+        ? `<tr><th style="width:44%">Cliente</th><th class="der">${cobrar ? "Por cobrar" : "Saldo vencido"}</th><th>${cobrar ? "Motivo" : "Días vencido"}</th><th class="der"><span class="sr">Acción</span></th></tr>`
         : thead.dataset.orig;
-      if (deben) {
+      if (compacta) {
         if (!list.length) {
-          tbody.innerHTML = `<tr><td class="vacio" colspan="4">Nadie tiene saldo vencido.</td></tr>`;
-          tarjetas.innerHTML = `<div class="nota vacio">Nadie tiene saldo vencido.</div>`;
+          const vacio = cobrar ? (search.value.trim() ? "Ninguna cuenta de Cobrar Hoy coincide con la búsqueda." : "No hay pagos para cobrar hoy.") : "Nadie tiene saldo vencido.";
+          tbody.innerHTML = `<tr><td class="vacio" colspan="4">${vacio}</td></tr>`;
+          tarjetas.innerHTML = `<div class="nota vacio">${vacio}</div>`;
           return;
         }
         const venc = d => d == null ? "Vencido" : `Vencido hace ${d} día${d === 1 ? "" : "s"}`;
         const ini = (n, i) => `<span class="ini" aria-hidden="true" style="background:${COLORES[i % COLORES.length]}">${escapeHtml(iniciales(nombreCorto(n)))}</span>`;
         tbody.innerHTML = list.map((n, i) => `<tr><td><div class="quien">${ini(n, i)}<div class="cli">${escapeHtml(nombreCorto(n))}${n.isVip ? estrella : ""}</div></div></td>
-          <td class="der"><span class="cifra">${money(n.saldo)}</span></td>
-          <td><span class="vence mal">${venc(diasVencido(n))}</span></td>
+          <td class="der"><span class="cifra">${money(cobrar ? n.cobrarHoy : n.saldo, cobrar)}</span></td>
+          <td><span class="vence ${cobrar ? "cobro-hoy" : "mal"}">${cobrar ? n.motivoCobro : venc(diasVencido(n))}</span></td>
           <td class="der"><div class="acc"><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">+ Pago</button></div></td></tr>`).join("");
         tarjetas.innerHTML = list.map((n, i) => `<article class="nota deb">${ini(n, i)}
-          <div class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small>${venc(diasVencido(n))}</small></div>
-          <div class="deb-der"><span class="cifra">${money(n.saldo)}</span><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">Cobrar</button></div></article>`).join("");
+          <div class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small class="${cobrar ? "cobro-hoy" : ""}">${cobrar ? n.motivoCobro : venc(diasVencido(n))}</small></div>
+          <div class="deb-der"><span class="cifra">${money(cobrar ? n.cobrarHoy : n.saldo, cobrar)}</span><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">Cobrar</button></div></article>`).join("");
         return;
       }
       if (!list || !list.length) {
@@ -941,7 +985,7 @@
       }
     }
 
-    const TITULOS = { batch: "Operación Diaria", pendientes: "Quién debe", cifras: "Dashboard de Resultados" };
+    const TITULOS = { batch: "Operación Diaria", pendientes: "Quién debe", cobrar: "Cobrar Hoy", cifras: "Dashboard de Resultados" };
     function setTitulo(t) { $("#tituloH1").innerHTML = escapeHtml(t) + ", <span>Roberto</span>"; $("#vTit").textContent = t; }
 
     function applyFilter() {
@@ -960,6 +1004,17 @@
       $("#nBatch").textContent = cBatch;
       $("#nPend").textContent = cPend;
       const conteos = ` · Lista (batch): ${cBatch} · Histórico: ${cAll} · Pendientes: ${cPend}`;
+
+      const porCobrar = notasParaCobrarHoy(window.__allNotas);
+      $("#nCobrar").textContent = String(porCobrar.length);
+      if (window.__viewMode === "cobrar") {
+        setTitulo(TITULOS.cobrar);
+        modeHint.textContent = "Pagos que vencen hoy y primeros pagos pendientes.";
+        vencidoBox.classList.remove("ver");
+        render(isSearch ? porCobrar.filter(n =>
+          [n.cliente, n.filename].some(texto => (texto || "").toLowerCase().includes(term))) : porCobrar, { cobrar: true });
+        return;
+      }
 
       if (isSearch) {
         filtered = filtered.filter(n => {
@@ -1003,6 +1058,7 @@
       search.value = "";
       overlayMas.classList.remove("ver");
       document.body.classList.toggle("v-cifras", v === "cifras");
+      document.body.classList.toggle("v-cobrar", v === "cobrar");
       $$("[data-vista]").forEach(b => { if (b.hasAttribute("aria-selected")) b.setAttribute("aria-selected", String(b.dataset.vista === v)); });
       applyFilter();
       window.scrollTo(0, 0);
