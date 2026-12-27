@@ -179,6 +179,13 @@
     .nota.deb .deb-der { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
     .nota.deb .cifra { font-size: 17px; }
     .nota.deb .pagar { flex: none; height: 44px; padding: 0 16px; }
+    .nota.deb.cobrar-card { width: 100%; text-align: left; appearance: none; }
+    .nota.deb.cobrar-card .pagar { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; white-space: nowrap; }
+    .nota.deb.cobrar-card .deb-der { text-align: right; }
+    .nota.deb.cobrar-card:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+    .nota.deb.cobrar-card:active { border-color: var(--oro); }
+    tr.cobrar-fila { cursor: pointer; }
+
 
     /* ===== Dashboard de Resultados ===== */
     .dash { display: none; }
@@ -907,13 +914,20 @@
         }
         const venc = d => d == null ? "Vencido" : `Vencido hace ${d} día${d === 1 ? "" : "s"}`;
         const ini = (n, i) => `<span class="ini" aria-hidden="true" style="background:${COLORES[i % COLORES.length]}">${escapeHtml(iniciales(nombreCorto(n)))}</span>`;
-        tbody.innerHTML = list.map((n, i) => `<tr><td><div class="quien">${ini(n, i)}<div class="cli">${escapeHtml(nombreCorto(n))}${n.isVip ? estrella : ""}</div></div></td>
+        tbody.innerHTML = list.map((n, i) => `<tr${cobrar ? ` class="cobrar-fila" data-pay="${escapeHtml(n.id)}"` : ""}><td><div class="quien">${ini(n, i)}<div class="cli">${escapeHtml(nombreCorto(n))}${n.isVip ? estrella : ""}</div></div></td>
           <td class="der"><span class="cifra">${money(cobrar ? n.cobrarHoy : n.saldo, cobrar)}</span></td>
           <td><span class="vence ${cobrar ? "cobro-hoy" : "mal"}">${cobrar ? n.motivoCobro : venc(diasVencido(n))}</span></td>
           <td class="der"><div class="acc"><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">+ Pago</button></div></td></tr>`).join("");
-        tarjetas.innerHTML = list.map((n, i) => `<article class="nota deb">${ini(n, i)}
+        tarjetas.innerHTML = list.map((n, i) => {
+          if (cobrar) {
+            return `<button type="button" class="nota deb cobrar-card" data-pay="${escapeHtml(n.id)}">${ini(n, i)}
+              <span class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small class="cobro-hoy">${n.motivoCobro}</small></span>
+              <span class="deb-der"><span class="cifra">${money(n.cobrarHoy, true)}</span><span class="pagar">Registrar pago</span></span></button>`;
+          }
+          return `<article class="nota deb">${ini(n, i)}
           <div class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small class="${cobrar ? "cobro-hoy" : ""}">${cobrar ? n.motivoCobro : venc(diasVencido(n))}</small></div>
-          <div class="deb-der"><span class="cifra">${money(cobrar ? n.cobrarHoy : n.saldo, cobrar)}</span><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">Cobrar</button></div></article>`).join("");
+          <div class="deb-der"><span class="cifra">${money(cobrar ? n.cobrarHoy : n.saldo, cobrar)}</span><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">Cobrar</button></div></article>`;
+        }).join("");
         return;
       }
       if (!list || !list.length) {
@@ -1299,7 +1313,7 @@
         }
       }
       // Pagar
-      const payBtn = e.target.closest("button[data-pay]");
+      const payBtn = e.target.closest("[data-pay]");
       if (payBtn && payBtn.dataset.pay) openPay(payBtn.dataset.pay);
       // Reabrir una liquidada
       const reab = e.target.closest("button[data-reabrir]");
