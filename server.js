@@ -3,7 +3,7 @@
 const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
-const { readNotaPDF } = require("./utils/nota-pdf");
+const pdfParse = require("pdf-parse");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
@@ -284,6 +284,83 @@ function computeCredito(nota, now = new Date()) {
 }
 
 // ----- Multer & Parsing
+function parseMoney(raw) {
+  if (!raw) return null;
+  const s = String(raw).replace(/\s/g, "");
+  const lastDot = s.lastIndexOf(".");
+  const lastComma = s.lastIndexOf(",");
+  const decPos = Math.max(lastDot, lastComma);
+  let normalized;
+  if (decPos === -1) normalized = s.replace(/[^\d]/g, "");
+  else {
+    const intPart = s.slice(0, decPos).replace(/[^\d]/g, "");
+    const decPart = s.slice(decPos + 1).replace(/[^\d]/g, "").slice(0, 2);
+    normalized = `${intPart}.${decPart}`;
+  }
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+function extractTotalFromText(text) {
+  // ... (Keep existing extraction logic logic or simplified for brevity if redundant, but better keep it robust)
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const totalLines = lines.filter((l) => /total/i.test(l)).filter((l) => !/sub\s*total/i.test(l));
+  const patterns = [
+    /(TOTAL\s*A\s*PAGAR)\s*[:\-]?\s*\$?\s*([0-9][0-9.,\s]*)/i,
+    /(IMPORTE\s*TOTAL)\s*[:\-]?\s*\$?\s*([0-9][0-9.,\s]*)/i,
+    /(^|\b)(TOTAL)\s*[:\-]?\s*\$?\s*([0-9][0-9.,\s]*)/i,
+  ];
+  let candidates = [];
+  for (const l of totalLines) {
+    for (const p of patterns) {
+      const m = l.match(p);
+      if (m) {
+        const val = parseMoney(m[m.length - 1]);
+        if (val != null) candidates.push(val);
+      }
+    }
+  }
+  if (candidates.length === 0) {
+    for (const p of patterns) {
+      const all = [...text.matchAll(p)];
+      if (all.length) {
+        const last = all[all.length - 1];
+        const val = parseMoney(last[last.length - 1]);
+        if (val != null) candidates.push(val);
+      }
+    }
+  }
+  if (candidates.length === 0) return null;
+  return Math.max(...candidates);
+}
+
+function extractClienteFromText(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const sameLine = [
+    /(CLIENTE)\s*[:\-]\s*(.+)$/i,
+    /(NOMBRE)\s*[:\-]\s*(.+)$/i,
+    /(RAZ[ÓO]N\s+SOCIAL)\s*[:\-]\s*(.+)$/i
+  ];
+  for (const l of lines) {
+    for (const p of sameLine) {
+      const m = l.match(p);
+      if (m && m[2] && m[2].trim().length >= 3) return m[2].trim();
+    }
+  }
+  const nextLineLabels = [/^CLIENTE$/i, /^NOMBRE$/i, /^RAZ[ÓO]N\s+SOCIAL$/i];
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (nextLineLabels.some((rx) => rx.test(lines[i]))) {
+      const v = (lines[i + 1] || "").trim();
+      if (v && v.length >= 3 && !/^(RFC|FECHA|FOLIO|TOTAL|SUBTOTAL)$/i.test(v)) return v;
+    }
+  }
+  for (const l of lines) {
+    const m = l.match(/^(\d{4,})\s*[-–—]\s*(.+)$/);
+    if (m && m[2]) return `${m[1]} - ${m[2].trim()}`;
+  }
+  return null;
+}
+
 // I5: Rate limiting en uploads (sin dependencias externas)
 const _uploadAttempts = new Map();
 function _checkUploadRate(ip) {
@@ -384,15 +461,10 @@ app.post("/api/upload", upload.single("pdf"), async (req, res) => {
         String(n.originalName || "").toLowerCase() === String(originalName).toLowerCase()
     );
 
-    let cliente, total;
-    try {
-      ({ cliente, total } = await readNotaPDF(req.file.buffer));
-    } catch (_) {
-      return res.status(422).json({ ok: false, message: "No se pudo leer la nota PDF. Selecciona el PDF original." });
-    }
-    if (!cliente || typeof total !== "number" || !Number.isFinite(total)) {
-      return res.status(422).json({ ok: false, message: "No se pudo identificar el cliente y el total. Selecciona el PDF original." });
-    }
+    const parsed = await pdfParse(req.file.buffer);
+    const text = parsed && parsed.text ? parsed.text : "";
+    const cliente = extractClienteFromText(text) || null;
+    const total = extractTotalFromText(text);
     const uploadedAt = new Date().toISOString();
 
     if (existingIdx !== -1) {
