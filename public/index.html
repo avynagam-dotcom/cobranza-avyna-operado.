@@ -889,8 +889,12 @@
         const pagado = total - saldo;
         const monto = venceHoy ? saldo : Math.round(total / 2) - pagado;
         if (monto <= 0) return [];
-        return [{ ...n, cobrarHoy: monto / 100, motivoCobro: venceHoy ? "Vence hoy" : "Primer pago pendiente" }];
-      }).sort((a, b) => b.cobrarHoy - a.cobrarHoy);
+        const motivoCobro = venceHoy ? "Vence hoy"
+          : pagado > 0 ? `Abonó ${money(pagado / 100, true)} · le faltan ${money(monto / 100, true)} para su primer pago`
+          : "Primer pago pendiente";
+        const prioridadCobro = venceHoy ? 0 : pagado > 0 ? 2 : 1;
+        return [{ ...n, cobrarHoy: monto / 100, motivoCobro, prioridadCobro }];
+      }).sort((a, b) => a.prioridadCobro - b.prioridadCobro || b.cobrarHoy - a.cobrarHoy);
     }
 
     function diasVencido(n) {
