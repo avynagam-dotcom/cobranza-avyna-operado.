@@ -444,6 +444,19 @@ app.get("/api/notas", (req, res) => {
   res.json({ batchKey, notas: notasWithCredito });
 });
 
+// Historial de una sola nota, sin modificar pagos ni persistencia.
+app.get("/api/historial/:id", (req, res) => {
+  const n = loadDB().find(x => String(x.id) === String(req.params.id));
+  if (!n) return res.status(404).json({ ok: false, message: "Nota no encontrada" });
+  const computed = computeCredito(n);
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    ok: true, cliente: n.cliente || n.originalName,
+    total: n.total, pagado: computed.pagado, saldo: computed.saldo,
+    saldoFavor: computed.saldoFavor, pagos: Array.isArray(n.pagos) ? n.pagos : []
+  });
+});
+
 app.post("/api/upload", upload.single("pdf"), async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   if (!_checkUploadRate(ip)) {
@@ -543,12 +556,17 @@ app.post("/api/entregar", (req, res) => {
 // ----- API: V2 Registrar Pago (Array push)
 app.post("/api/pago", (req, res) => {
   try {
-    const { id, monto } = req.body || {};
+    const { id, monto, metodo } = req.body || {};
     const val = Number(monto);
 
     // Permitimos negativos (ajustes / reversos por duplicado), pero no 0.
     if (!id || !Number.isFinite(val) || val === 0) {
       return res.status(400).json({ ok: false, message: "Datos inválidos" });
+    }
+
+    // Los clientes anteriores pueden omitir el método; nunca se inventa uno.
+    if (metodo !== undefined && !["efectivo", "tarjeta", "transferencia"].includes(metodo)) {
+      return res.status(400).json({ ok: false, message: "Método de pago inválido" });
     }
 
     const notas = loadDB();
@@ -575,6 +593,7 @@ app.post("/api/pago", (req, res) => {
       monto: val,
       tipo: val < 0 ? 'AJUSTE' : 'ABONO'
     };
+    if (val > 0 && metodo !== undefined) nuevoPago.metodo = metodo;
     if (reabre) nuevoPago.justificacion = justificacion;
     n.pagos.push(nuevoPago);
 

@@ -306,6 +306,22 @@
     .hoja .hint { font-size: 14px; color: var(--texto-3); margin-top: 6px; }
     .hoja .err { font-size: 14px; font-weight: 600; color: var(--rojo); margin-top: 6px; }
     .hoja .err:empty { display: none; }
+    .hoja select { width: 100%; min-height: 44px; border: 1px solid var(--linea-2); background: var(--fondo); border-radius: 14px; padding: 10px 14px; color: var(--crema); font-size: 16px; }
+    .hist-abono { min-height: 44px; border: 0; background: transparent; color: var(--azul); padding: 4px 6px; font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-align: inherit; }
+    .hist-abono:hover { color: var(--crema); }
+    .cobrar-con-hist { min-width: 0; display: grid; gap: 0; background: var(--panel); border-radius: 18px; border: 1px solid var(--linea); }
+    .cobrar-con-hist .cobrar-card { border: none; }
+    .cobrar-con-hist > .hist-abono { justify-self: start; margin-left: 12px; }
+    #histDialog { position: fixed; inset: 0; margin: auto; border-radius: 26px; width: min(440px, calc(100% - 24px)); max-height: min(85vh, 760px); max-height: min(85dvh, 760px); color: var(--texto-2); }
+    #histDialog::backdrop { background: rgb(3 7 20 / .72); }
+    #histResumen { color: var(--crema); font-weight: 600; margin: 16px 0; overflow-wrap: anywhere; }
+    #histLista { display: grid; gap: 8px; }
+    .hist-mov { background: var(--panel-2); border: 1px solid var(--linea); border-radius: 14px; padding: 12px; }
+    .hist-mov > div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+    .hist-mov b { color: var(--crema); }
+    .hist-mov span, .hist-mov small { color: var(--texto-3); font-size: 14px; }
+    .hist-mov small { display: block; margin-top: 4px; }
+    @media print { #histDialog, .hist-abono { color: inherit; text-decoration: none; } }
     .hoja .pie { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
     /* Pregúntale al tablero (Netie, 3-dic-2026): preguntas fijas, contestan con los datos de hoy */
     .hoja.chat-hoja { display: flex; flex-direction: column; padding: 0; width: min(480px, 100%); height: min(720px, 88vh); overflow: hidden; }
@@ -628,12 +644,28 @@
     <div class="quien-h" id="payClient"></div>
     <label for="payAmount">Monto pagado</label>
     <input id="payAmount" class="monto" inputmode="decimal" placeholder="Ej. 500" />
+    <label for="payMethod">Método de pago</label>
+    <select id="payMethod">
+      <option value="">Selecciona una opción</option>
+      <option value="transferencia">Transferencia</option>
+      <option value="tarjeta">Tarjeta</option>
+      <option value="efectivo">Efectivo</option>
+    </select>
     <div class="msg err" id="payErr" role="alert"></div>
     <div class="pie">
       <button id="cancelPay" class="btn2" type="button">Cancelar</button>
       <button id="savePay" class="btn" type="button">Guardar</button>
     </div>
   </div></div>
+
+  <!-- Historial de abonos: solo lectura -->
+  <dialog id="histDialog" class="hoja" aria-labelledby="histT" aria-modal="true">
+    <h3 id="histT">Historial de abonos</h3>
+    <div id="histCliente" class="quien-h"></div>
+    <div id="histResumen"></div>
+    <div id="histLista" aria-live="polite"></div>
+    <div class="pie"><button id="histCerrar" type="button" class="btn2" autofocus>Cerrar</button></div>
+  </dialog>
 
   <!-- Modal: Reabrir nota liquidada -->
   <div id="overlayReab" class="capa" role="dialog" aria-modal="true" aria-labelledby="reabT"><div class="hoja">
@@ -845,6 +877,27 @@
     }
     const estrella = `<span class="vip" title="Cliente VIP"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z"/></svg>VIP</span>`;
 
+    function historialFecha(p) {
+      if (/legacy|migraci[oó]n/i.test(String(p.tipo || ""))) return "Fecha original no registrada";
+      if (!p.fecha || !Number.isFinite(new Date(p.fecha).getTime())) return "Fecha no registrada";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.fecha)) return p.fecha.split("-").reverse().join("/");
+      return new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(p.fecha));
+    }
+
+    function historialMetodo(p) {
+      if (Number(p.monto) < 0 || p.tipo === "AJUSTE") return "Ajuste / reverso";
+      const metodo = String(p.metodo || "").trim().toLowerCase();
+      return new Map([["transferencia", "Transferencia"], ["tarjeta", "Tarjeta"], ["efectivo", "Efectivo"]]).get(metodo) || "No registrado";
+    }
+
+    function historialBoton(n, prefijo = "") {
+      const cliente = escapeHtml(n.cliente || n.originalName || "Cliente");
+      const importe = escapeHtml(money(n.pagado ?? 0, true));
+      return `<button type="button" class="hist-abono" data-hist="${escapeHtml(n.id)}" aria-label="Ver abonos de ${cliente}, ${importe}" title="Ver historial de abonos">${prefijo}${importe}</button>`;
+    }
+
+    function tieneAbonos(n) { return (Number.isFinite(Number(n.pagado)) && Number(n.pagado) !== 0) || (Array.isArray(n.pagos) && n.pagos.length > 0); }
+
     function celdas(n, i) {
       const client = escapeHtml(n.cliente || n.originalName || n.filename || "—");
       const st = statusLabel(n);
@@ -920,16 +973,21 @@
         const ini = (n, i) => `<span class="ini" aria-hidden="true" style="background:${COLORES[i % COLORES.length]}">${escapeHtml(iniciales(nombreCorto(n)))}</span>`;
         tbody.innerHTML = list.map((n, i) => `<tr${cobrar ? ` class="cobrar-fila" data-pay="${escapeHtml(n.id)}"` : ""}><td><div class="quien">${ini(n, i)}<div class="cli">${escapeHtml(nombreCorto(n))}${n.isVip ? estrella : ""}</div></div></td>
           <td class="der"><span class="cifra">${money(cobrar ? n.cobrarHoy : n.saldo, cobrar)}</span></td>
-          <td><span class="vence ${cobrar ? "cobro-hoy" : "mal"}">${cobrar ? n.motivoCobro : venc(diasVencido(n))}</span></td>
+          <td><span class="vence ${cobrar ? "cobro-hoy" : "mal"}">${cobrar ? escapeHtml(tieneAbonos(n) && n.motivoCobro.startsWith("Abonó ") ? n.motivoCobro.split(" · ").slice(1).join(" · ") : n.motivoCobro) : venc(diasVencido(n))}</span>${tieneAbonos(n) ? historialBoton(n, "Abonado ") : ""}</td>
           <td class="der"><div class="acc"><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">+ Pago</button></div></td></tr>`).join("");
         tarjetas.innerHTML = list.map((n, i) => {
           if (cobrar) {
-            return `<button type="button" class="nota deb cobrar-card" data-pay="${escapeHtml(n.id)}">${ini(n, i)}
-              <span class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small class="cobro-hoy">${n.motivoCobro}</small></span>
+            const hayHistorial = tieneAbonos(n);
+            const motivo = hayHistorial && n.motivoCobro.startsWith("Abonó ")
+              ? n.motivoCobro.split(" · ").slice(1).join(" · ") : n.motivoCobro;
+            const pagar = `<button type="button" class="nota deb cobrar-card" data-pay="${escapeHtml(n.id)}">${ini(n, i)}
+              <span class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small class="cobro-hoy">${escapeHtml(motivo)}</small></span>
               <span class="deb-der"><span class="cifra">${money(n.cobrarHoy, true)}</span><span class="pagar">Registrar pago</span></span></button>`;
+            // Evita botones anidados: conserva la tarjeta de pago y el abono es otro botón independiente.
+            return hayHistorial ? `<article class="cobrar-con-hist">${pagar}${historialBoton(n, "Abonado ")}</article>` : pagar;
           }
           return `<article class="nota deb">${ini(n, i)}
-          <div class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small class="${cobrar ? "cobro-hoy" : ""}">${cobrar ? n.motivoCobro : venc(diasVencido(n))}</small></div>
+          <div class="deb-txt"><b>${escapeHtml(nombreCorto(n))}</b><small class="${cobrar ? "cobro-hoy" : ""}">${cobrar ? n.motivoCobro : venc(diasVencido(n))}</small>${tieneAbonos(n) ? historialBoton(n, "Abonado ") : ""}</div>
           <div class="deb-der"><span class="cifra">${money(cobrar ? n.cobrarHoy : n.saldo, cobrar)}</span><button type="button" class="pagar" data-pay="${escapeHtml(n.id)}">Cobrar</button></div></article>`;
         }).join("");
         return;
@@ -956,7 +1014,7 @@
         return `<tr>
           <td>${c.quien}</td>
           <td class="der">${money(n.total)}</td>
-          <td class="der">${money(n.pagado || 0)}</td>
+          <td class="der">${historialBoton(n)}</td>
           <td class="der">${c.saldoCell}</td>
           <td>${c.estH}</td>
           <td class="der">${c.acc}</td>
@@ -965,10 +1023,10 @@
 
       tarjetas.innerHTML = list.map((n, i) => {
         const c = celdas(n, i);
-        if (c.liq) return `<article class="nota liq">${c.quienLiq}<span class="est"><i style="--c:var(--verde)"></i>Liquidado</span>${c.reabBtn}</article>`;
+        if (c.liq) return `<article class="nota liq">${c.quienLiq}${historialBoton(n, "Pagado ")}<span class="est"><i style="--c:var(--verde)"></i>Liquidado</span>${c.reabBtn}</article>`;
         return `<article class="nota">
           <div class="fila">${c.quien}<div class="monto">${c.saldoCell}<div class="de">saldo</div></div></div>
-          <div class="fila" style="align-items:center"><div>${c.estH}</div><div class="folio">Total ${money(n.total)} · pagado ${money(n.pagado || 0)}</div></div>
+          <div class="fila" style="align-items:center"><div>${c.estH}</div><div class="folio">Total ${money(n.total)} · ${historialBoton(n, "Pagado ")}</div></div>
           ${c.acc}
         </article>`;
       }).join("");
@@ -1305,6 +1363,13 @@
 
     // Delegación en las listas (tabla y tarjetas)
     function onLista(e) {
+      const hist = e.target.closest("[data-hist]");
+      if (hist && hist.dataset.hist) {
+        e.preventDefault();
+        e.stopPropagation();
+        openHistorial(hist.dataset.hist, hist);
+        return;
+      }
       // Entregar
       const entBtn = e.target.closest("[data-ent]");
       if (entBtn) {
@@ -1323,12 +1388,61 @@
       const reab = e.target.closest("button[data-reabrir]");
       if (reab && reab.dataset.reabrir) openReabrir(reab.dataset.reabrir);
     }
+    const histDialog = document.getElementById("histDialog");
+    const histCliente = document.getElementById("histCliente");
+    const histResumen = document.getElementById("histResumen");
+    const histLista = document.getElementById("histLista");
+    const histCerrar = document.getElementById("histCerrar");
+    let histVersion = 0, histOrigen = null;
+    async function openHistorial(id, origen) {
+      const version = ++histVersion;
+      histOrigen = origen;
+      const n = window.__allNotas.find(x => String(x.id) === String(id));
+      const folio = n && (n.originalName || n.filename);
+      histCliente.textContent = [n && n.cliente, folio].filter(Boolean).join(" · ");
+      histResumen.textContent = "";
+      histLista.textContent = "Cargando abonos...";
+      if (!histDialog.open) histDialog.showModal();
+      histCerrar.focus();
+      try {
+        const res = await fetch("/api/historial/" + encodeURIComponent(id), { cache: "no-store" });
+        if (!res.ok) throw new Error("No se pudo consultar");
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.pagos)) throw new Error("Respuesta inválida");
+        if (version !== histVersion || !histDialog.open) return;
+        if (data.cliente) histCliente.textContent = [data.cliente, folio].filter(Boolean).join(" · ");
+        histResumen.textContent = "Abonado " + money(data.pagado, true) + " · Saldo " + money(data.saldo, true)
+          + (Number(data.saldoFavor) > 0 ? " · A favor " + money(data.saldoFavor, true) : "");
+        if (!data.pagos.length) { histLista.textContent = "Sin abonos individuales registrados."; return; }
+        histLista.innerHTML = `<p>${data.pagos.length} movimiento${data.pagos.length === 1 ? "" : "s"} registrado${data.pagos.length === 1 ? "" : "s"}</p>` + data.pagos.map(p => `<div class="hist-mov"><div>
+          <b>${escapeHtml(money(Number(p.monto), true))}</b><span>${escapeHtml(historialFecha(p))}</span></div>
+          <small>${escapeHtml(historialMetodo(p))}</small></div>`).join("");
+      } catch (err) {
+        if (version === histVersion && histDialog.open) histLista.textContent = "No se pudo cargar el historial. Cierra e inténtalo de nuevo.";
+      }
+    }
+    histCerrar.addEventListener("click", () => histDialog.close());
+    histDialog.addEventListener("click", e => {
+      if (e.target !== histDialog) return;
+      const r = histDialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) histDialog.close();
+    });
+    histDialog.addEventListener("close", () => {
+      // Una nueva apertura puede ocurrir antes de entregarse el evento close anterior.
+      if (histDialog.open) return;
+      ++histVersion;
+      if (histOrigen && histOrigen.isConnected) histOrigen.focus();
+      histOrigen = null;
+    });
+    const payMethod = document.getElementById("payMethod");
+
     function openPay(id) {
       const n = window.__allNotas.find(x => String(x.id) === String(id));
       payingId = id;
       reabJust = "";
       payClient.textContent = (n && n.cliente) || "Cliente desconocido";
       payAmount.value = "";
+      payMethod.value = "";
       pagoDeMasOk = null;
       savePay.textContent = "Guardar";
       document.getElementById("payErr").textContent = "";
@@ -1340,6 +1454,7 @@
       payingId = null;
       reabJust = "";
       payAmount.value = "";
+      payMethod.value = "";
       pagoDeMasOk = null;
       savePay.textContent = "Guardar";
     }
@@ -1462,6 +1577,10 @@
       // Permitimos negativos (ajustes / reversos). Solo bloqueamos 0 o no-número.
       if (!Number.isFinite(val) || val === 0) { aviso("Monto inválido", true); payAmount.focus(); return; }
 
+      if (val > 0 && !payMethod.value) {
+        aviso("Selecciona el método de pago", true); payMethod.focus(); return;
+      }
+
       // Pago mayor al saldo: avisa cuánto sobra y pide tocar Guardar otra vez.
       const notaPago = (window.__allNotas || []).find(x => String(x.id) === String(payingId));
       const deMas = window.avisoPagoDeMas(val, notaPago ? notaPago.saldo : null);
@@ -1476,7 +1595,7 @@
         const res = await fetch("/api/pago", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(reabJust ? { id: payingId, monto: val, justificacion: reabJust } : { id: payingId, monto: val })
+          body: JSON.stringify({ id: payingId, monto: val, ...(val > 0 ? { metodo: payMethod.value } : {}), ...(reabJust ? { justificacion: reabJust } : {}) })
         });
         const d = await res.json();
         if (d.ok) {

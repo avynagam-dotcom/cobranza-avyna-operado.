@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf8");
 
-function montar(cobrar) {
+function montar(cobrar, abono = 0) {
   const tbody = { previousElementSibling: { dataset: {}, innerHTML: "original" } };
   const tarjetas = {};
   const ctx = {
@@ -17,8 +17,9 @@ function montar(cobrar) {
   const inicio = html.indexOf("    function render(list, opts)");
   const fin = html.indexOf("\n    }\n", inicio);
   assert.ok(inicio >= 0 && fin > inicio);
-  vm.runInNewContext(html.slice(inicio, fin + 6), ctx);
-  const nota = { id: "nota-42", cliente: "Cliente demo", saldo: 1000, cobrarHoy: 500, motivoCobro: "Primer pago pendiente" };
+  const helpers = html.slice(html.indexOf("    function historialBoton("), html.indexOf("    function celdas("));
+  vm.runInNewContext(helpers + "\n" + html.slice(inicio, fin + 6), ctx);
+  const nota = { id: "nota-42", cliente: "Cliente demo", saldo: 1000, pagado: abono, cobrarHoy: 500, motivoCobro: abono ? "Abonó $100 · le faltan $500 para su primer pago" : "Primer pago pendiente" };
   ctx.render([nota, {...nota, id:"nota-43", cobrarHoy:200}], cobrar ? { cobrar: true } : { deben: true });
   return { tbody, tarjetas };
 }
@@ -37,4 +38,15 @@ test("Quién debe conserva su tarjeta original y su botón Cobrar", () => {
   assert.match(m.tarjetas.innerHTML, /^<article class="nota deb">/);
   assert.match(m.tarjetas.innerHTML, /<button[^>]*data-pay="nota-42">Cobrar<\/button>/);
   assert.match(m.tbody.innerHTML, /^<tr>/);
+});
+
+test("Cobrar Hoy y Quién debe muestran el abono como control separado del pago", () => {
+  const cob = montar(true, 100), deuda = montar(false, 100);
+  for (const m of [cob, deuda]) {
+    assert.match(m.tbody.innerHTML, /data-hist="nota-42"[^>]*>Abonado \$100<\/button>/);
+    assert.match(m.tarjetas.innerHTML, /data-hist="nota-42"[^>]*>Abonado \$100<\/button>/);
+  }
+  const tarjeta = cob.tarjetas.innerHTML.split('data-pay="nota-42"')[1];
+  assert.ok(tarjeta.indexOf('</button>') < tarjeta.indexOf('data-hist="nota-42"'));
+  assert.match(cob.tarjetas.innerHTML, /le faltan \$500 para su primer pago/);
 });
